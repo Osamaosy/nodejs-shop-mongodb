@@ -14,9 +14,22 @@ const errorController = require('./controllers/error');
 const User = require('./models/user');
 
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/shop';
+const PORT = Number(process.env.PORT) || 3000;
 
 
 const app = express();
+
+// Health check used by hosting platforms (Render health check, Docker HEALTHCHECK).
+// It answers before sessions, CSRF and the database-backed routes, so a cold
+// start can be probed without touching MongoDB.
+app.get('/health', (req, res) => {
+  const dbUp = mongoose.connection.readyState === 1;
+  res.status(dbUp ? 200 : 503).json({
+    status: dbUp ? 'ok' : 'starting',
+    db: dbUp ? 'up' : 'down',
+    uptime: Math.round(process.uptime())
+  });
+});
 const store = new MongoDBStore({
   uri: MONGODB_URI,
   collection: 'sessions'
@@ -114,11 +127,30 @@ app.use((error, req, res, next) => {
   });
 });
 
-mongoose
-  .connect(MONGODB_URI)
-  .then(result => {
-    app.listen(3000);
-    })
+// Managed MongoDB (Atlas) can be a few seconds away when the container starts,
+// so retry instead of dying on the first refused connection.
+const CONNECT_ATTEMPTS = Number(process.env.DB_CONNECT_ATTEMPTS) || 6;
+
+async function connectWithRetry() {
+  for (let attempt = 1; attempt <= CONNECT_ATTEMPTS; attempt += 1) {
+    try {
+      await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+      return;
+    } catch (err) {
+      console.error(`MongoDB connection attempt ${attempt}/${CONNECT_ATTEMPTS} failed: ${err.message}`);
+      if (attempt === CONNECT_ATTEMPTS) throw err;
+      await new Promise(resolve => setTimeout(resolve, 3000));
+    }
+  }
+}
+
+connectWithRetry()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`Shop listening on port ${PORT}`);
+    });
+  })
   .catch(err => {
-    console.log(err);
+    console.error('Could not connect to MongoDB, exiting:', err.message);
+    process.exit(1);
   });
