@@ -61,7 +61,7 @@ exports.postLogin = (req, res, next) => {
     });
   }
 
-  User.findOne({ email: email })
+  return User.findOne({ email: email })
     .then(user => {
       if (!user) {
         return res.status(422).render('auth/login', {
@@ -75,7 +75,7 @@ exports.postLogin = (req, res, next) => {
           validationErrors: []
         });
       }
-      bcrypt
+      return bcrypt
         .compare(password, user.password)
         .then(doMatch => {
           if (doMatch) {
@@ -131,7 +131,7 @@ exports.postSignup = (req, res, next) => {
     });
   }
 
-  bcrypt
+  return bcrypt
     .hash(password, 12)
     .then(hashedPassword => {
       const user = new User({
@@ -186,7 +186,7 @@ exports.postReset = (req, res, next) => {
       return res.redirect('/reset');
     }
     const token = buffer.toString('hex');
-    User.findOne({ email: req.body.email })
+    return User.findOne({ email: req.body.email })
       .then(user => {
         if (!user) {
           req.flash('error', 'No account with that email found.');
@@ -194,21 +194,22 @@ exports.postReset = (req, res, next) => {
         }
         user.resetToken = token;
         user.resetTokenExpiration = Date.now() + 3600000;
-        return user.save();
-      })
-      .then(result => {
-        return transporter.sendMail({
-          to: req.body.email,
-          from: 'shop@node-complete.com',
-          subject: 'Password reset',
-          html: `
-            <p>You requested a password reset</p>
-            <p>Click this <a href="http://localhost:3000/reset/${token}">link</a> to set a new password.</p>
-          `
-        });
-      }).then(() => {
-        res.redirect('/');
-        })
+        return user
+          .save()
+          .then(() => {
+            return transporter.sendMail({
+              to: req.body.email,
+              from: 'shop@node-complete.com',
+              subject: 'Password reset',
+              html: `
+                <p>You requested a password reset</p>
+                <p>Click this <a href="http://localhost:3000/reset/${token}">link</a> to set a new password.</p>
+              `
+            });
+          })
+          .then(() => {
+            res.redirect('/');
+          });
       })
       .catch(err => {
         const error = new Error(err);
@@ -249,7 +250,7 @@ exports.postNewPassword = (req, res, next) => {
   const passwordToken = req.body.passwordToken;
   let resetUser;
 
-  User.findOne({
+  return User.findOne({
     resetToken: passwordToken,
     resetTokenExpiration: { $gt: Date.now() },
     _id: userId
