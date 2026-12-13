@@ -1,3 +1,4 @@
+require('dotenv').config();
 const path = require('path');
 
 const express = require('express');
@@ -12,7 +13,7 @@ const multer = require('multer');
 const errorController = require('./controllers/error');
 const User = require('./models/user');
 
-const MONGODB_URI = 'mongodb://localhost:27017/shop';
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/shop';
 
 
 const app = express();
@@ -60,7 +61,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/images', express.static(path.join(__dirname, 'images')));
 app.use(
   session({
-    secret: 'my secret',
+    secret: process.env.SESSION_SECRET || 'my secret',
     resave: false,
     saveUninitialized: false,
     store: store

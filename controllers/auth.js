@@ -1,16 +1,8 @@
 const User = require('../models/user');
 const bcrypt = require('bcryptjs');
-const nodemailer = require('nodemailer');
 const crypto = require('crypto')
 const { validationResult } = require('express-validator');
-const transporter = nodemailer.createTransport({
-    host: 'sandbox.smtp.mailtrap.io',
-    port: 587,
-    auth: {
-        user: 'ab9b1d6eaa0809',
-        pass: '3b22048ad7dfe9' 
-    }
-});
+const transporter = require('../util/mailer');
 
 exports.getLogin = (req, res, next) => {
   let message = req.flash('error');
@@ -217,6 +209,7 @@ exports.postReset = (req, res, next) => {
       }).then(() => {
         res.redirect('/');
         })
+      })
       .catch(err => {
         const error = new Error(err);
         error.httpStatusCode = 500;
