@@ -1,0 +1,24 @@
+# Render Blueprint: one free Docker web service for the shop.
+#
+# Deploy: Render Dashboard -> New -> Blueprint -> pick this repo. Render reads
+# this file and asks for MONGODB_URI (the MongoDB Atlas connection string).
+# Everything else is set here: free plan, Frankfurt region, /health check,
+# and a generated session secret.
+services:
+  - type: web
+    name: osama-shop-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: MONGODB_URI
+        sync: false # pasted in the Render dashboard, never committed
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production
+      - key: SEED_ON_START
+        value: "true"

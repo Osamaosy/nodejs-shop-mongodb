@@ -27,6 +27,22 @@ docker compose exec app node util/seed.js
 
 Then open <http://localhost:3000> and log in with `demo@shop.local` / `demo1234`.
 
+## Deploy a live demo (free, no card)
+
+Render runs the container; MongoDB Atlas provides the database. Render has no MongoDB add-on, and the free Atlas M0 tier is free forever and needs no payment details.
+
+1. **MongoDB Atlas** (free M0): create a cluster, add a database user, allow access from `0.0.0.0/0` (the free Render service has no fixed outbound IP), then copy the `mongodb+srv://...` connection string and add `/shop` as the database name.
+2. **Render** (free web service): *New → Blueprint*, pick this repository, and paste the connection string when Render asks for `MONGODB_URI`. `render.yaml` sets the free plan, the Frankfurt region, `/health` as the health check, and generates `SESSION_SECRET`.
+
+The first boot seeds the demo products and the demo account, so the URL is usable as soon as the deploy goes live. Log in with `demo@shop.local` / `demo1234`; that account can open `/admin/products`.
+
+Notes:
+
+- A free Render service sleeps after 15 minutes without traffic. The next visit shows a loading page for about a minute while it wakes.
+- Uploaded product images and anything else written to the container's disk are lost on restart. The database keeps everything else.
+- `/health` answers `200 {"status":"ok","db":"up"}` when the app and MongoDB are both reachable.
+- `SEED_ON_START=false` turns the boot-time seed off.
+
 ## Run it locally
 
 Requirements: Node.js 18 or newer, and MongoDB 6 or newer running locally (or a MongoDB Atlas connection string).
@@ -83,6 +99,7 @@ The suite covers the auth flow: login with an unknown email, a wrong password an
 | `npm start` | Start the server with `node` |
 | `npm run dev` | Start with `nodemon` and reload on change |
 | `npm run seed` | Wipe products and insert six demo products plus a demo user |
+| `node util/seed.js --if-empty` | Seed only when the database is empty (used on deploy) |
 | `npm test` | Run the Mocha test suite |
 
 ## Environment variables
@@ -95,6 +112,9 @@ The suite covers the auth flow: login with an unknown email, a wrong password an
 | `MAIL_PORT` | for email | SMTP port, usually `587` |
 | `MAIL_USER` | for email | SMTP username |
 | `MAIL_PASS` | for email | SMTP password |
+| `PORT` | no | HTTP port, defaults to 3000. Render and other platforms set it. |
+| `SEED_ON_START` | no | Seed demo data on boot when the database is empty (default `true`) |
+| `NODE_ENV` | no | `production` in the container image |
 
 ## Project structure
 
