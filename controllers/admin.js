@@ -152,7 +152,7 @@ exports.postEditProduct = (req, res, next) => {
 
   Product.findById(prodId)
     .then(product => {
-      if (product.userId.toString() !== req.user._id.toString()) {
+      if (!product) {
         return res.redirect('/');
       }
       product.title = updatedTitle;
@@ -174,8 +174,10 @@ exports.postEditProduct = (req, res, next) => {
     });
 };
 
+// The shop has a single catalogue, so the admin manages every product rather
+// than only the ones it created.
 exports.getProducts = (req, res, next) => {
-  Product.find({ userId: req.user._id })
+  Product.find()
     // .select('title price -_id')
     // .populate('userId', 'name')
     .then(products => {
@@ -202,7 +204,7 @@ exports.postDeleteProduct = (req, res, next) => {
         return next(new Error('Product not found.'));
       }
       fileHelper.deleteFile(product.imageUrl);
-      return Product.deleteOne({ _id: prodId, userId: req.user._id });
+      return Product.deleteOne({ _id: prodId });
     })
     .then(() => {
       console.log('DESTROYED PRODUCT');

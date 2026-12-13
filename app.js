@@ -104,6 +104,9 @@ app.use(flash());
 
 app.use((req, res, next) => {
   res.locals.isAuthenticated = req.session.isLoggedIn;
+  // Admin links and the signup link are rendered from these two flags.
+  res.locals.isAdmin = Boolean(req.user && req.user.isAdmin);
+  res.locals.allowSignup = process.env.ALLOW_SIGNUP !== 'false';
   res.locals.csrfToken = req.csrfToken();
   next();
 });

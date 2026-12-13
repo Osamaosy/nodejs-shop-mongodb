@@ -16,6 +16,8 @@
             <li class="main-header__item">
                 <a class="<%= path === '/orders' ? 'active' : '' %>" href="/orders">Orders</a>
             </li>
+            <% } %>
+            <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
                 <li class="main-header__item">
                     <a class="<%= path === '/admin/add-product' ? 'active' : '' %>" href="/admin/add-product">Add
                         Product
@@ -25,16 +27,18 @@
                     <a class="<%= path === '/admin/products' ? 'active' : '' %>" href="/admin/products">Admin Products
                     </a>
                 </li>
-                <% } %>
+            <% } %>
         </ul>
         <ul class="main-header__item-list">
             <% if (!isAuthenticated) { %>
                 <li class="main-header__item">
                     <a class="<%= path === '/login' ? 'active' : '' %>" href="/login">Login</a>
                 </li>
+                <% if (typeof allowSignup === 'undefined' || allowSignup) { %>
                 <li class="main-header__item">
-                    <a class="<%= path === '/login' ? 'active' : '' %>" href="/signup">Signup</a>
+                    <a class="<%= path === '/signup' ? 'active' : '' %>" href="/signup">Signup</a>
                 </li>
+                <% } %>
                 <% } else { %>
                     <li class="main-header__item">
                         <form action="/logout" method="POST" style="display: inline">
@@ -55,7 +59,7 @@
         <li class="mobile-nav__item">
             <a class="<%= path === '/products' ? 'active' : '' %>" href="/products">Products</a>
         </li>
-        
+
         <% if (isAuthenticated) { %>
         <li class="mobile-nav__item">
             <a class="<%= path === '/cart' ? 'active' : '' %>" href="/cart">Cart</a>
@@ -63,6 +67,8 @@
         <li class="mobile-nav__item">
             <a class="<%= path === '/orders' ? 'active' : '' %>" href="/orders">Orders</a>
         </li>
+        <% } %>
+        <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
         <li class="mobile-nav__item">
             <a class="<%= path === '/admin/add-product' ? 'active' : '' %>" href="/admin/add-product">Add Product
             </a>
@@ -71,6 +77,8 @@
             <a class="<%= path === '/admin/products' ? 'active' : '' %>" href="/admin/products">Admin Products
             </a>
         </li>
+        <% } %>
+        <% if (isAuthenticated) { %>
         <li class="mobile-nav__item">
             <form action="/logout" method="POST" style="display: inline">
                 <input type="hidden" value="<%= csrfToken %>" name="_csrf">
@@ -81,10 +89,12 @@
         <li class="mobile-nav__item">
             <a class="<%= path === '/login' ? 'active' : '' %>" href="/login">Login</a>
         </li>
+        <% if (typeof allowSignup === 'undefined' || allowSignup) { %>
         <li class="mobile-nav__item">
             <a class="<%= path === '/signup' ? 'active' : '' %>" href="/signup">Signup</a>
         </li>
         <% } %>
-        
+        <% } %>
+
     </ul>
 </nav>

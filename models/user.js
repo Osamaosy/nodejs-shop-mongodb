@@ -15,6 +15,12 @@ const userSchema = new Schema({
     type: String,
     required: true
   },
+  // Set only on the account created from ADMIN_EMAIL (see util/seed.js).
+  // Signup always leaves this false, so a visitor can never reach /admin.
+  isAdmin: {
+    type: Boolean,
+    default: false
+  },
   resetToken: String,
   resetTokenExpiration: Date,
   cart: {

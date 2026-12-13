@@ -4,6 +4,76 @@ const crypto = require('crypto')
 const { validationResult } = require('express-validator');
 const transporter = require('../util/mailer');
 
+// Admin sign-in is checked against the environment, never against seeded data,
+// so the admin password is not in the repository and not in the database.
+function envAdmin() {
+  return {
+    email: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
+    password: process.env.ADMIN_PASSWORD || ''
+  };
+}
+
+function digest(value) {
+  return crypto.createHash('sha256').update(String(value)).digest();
+}
+
+function matchesEnvAdmin(email, password) {
+  const admin = envAdmin();
+  if (!admin.email || !admin.password) {
+    return false;
+  }
+  if (String(email || '').trim().toLowerCase() !== admin.email) {
+    return false;
+  }
+  return crypto.timingSafeEqual(digest(password), digest(admin.password));
+}
+
+// The admin account exists so the session middleware has a user document to
+// load. Its password column holds a hash of a random value nobody knows, so the
+// only way in is ADMIN_EMAIL + ADMIN_PASSWORD from the environment.
+function signInEnvAdmin(req, res, next) {
+  const admin = envAdmin();
+  return User.findOne({ email: admin.email })
+    .then(user => {
+      if (user) {
+        if (!user.isAdmin) {
+          user.isAdmin = true;
+          return user.save();
+        }
+        return user;
+      }
+      return bcrypt
+        .hash(crypto.randomBytes(32).toString('hex'), 12)
+        .then(unusableHash =>
+          new User({
+            name: 'Shop Admin',
+            email: admin.email,
+            password: unusableHash,
+            isAdmin: true,
+            cart: { items: [] }
+          }).save()
+        );
+    })
+    .then(user => {
+      req.session.isLoggedIn = true;
+      req.session.user = user;
+      return new Promise(resolve => {
+        req.session.save(err => {
+          if (err) {
+            console.log(err);
+          }
+          resolve();
+        });
+      });
+    })
+    .then(() => res.redirect('/'))
+    .catch(err => {
+      const error = new Error(err);
+      error.httpStatusCode = 500;
+      return next(error);
+    });
+}
+
 exports.getLogin = (req, res, next) => {
   let message = req.flash('error');
   if (message.length > 0) {
@@ -59,6 +129,10 @@ exports.postLogin = (req, res, next) => {
       },
       validationErrors: errors.array()
     });
+  }
+
+  if (matchesEnvAdmin(email, password)) {
+    return signInEnvAdmin(req, res, next);
   }
 
   return User.findOne({ email: email })

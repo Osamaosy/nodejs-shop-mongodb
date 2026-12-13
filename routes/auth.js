@@ -4,8 +4,19 @@ const router = express.Router();
 const User = require('../models/user');
 
 const authController = require('../controllers/auth')
+
+// ALLOW_SIGNUP=false closes registration, which a public demo wants: without it
+// anyone can put their own account (and password hash) in the demo database.
+function signupOpen(req, res, next) {
+  if (process.env.ALLOW_SIGNUP === 'false') {
+    req.flash('error', 'Signup is turned off on this demo. Log in with the demo account instead.');
+    return res.redirect('/login');
+  }
+  next();
+}
+
 router.get('/login', authController.getLogin);
-router.get('/signup', authController.getSignup);
+router.get('/signup', signupOpen, authController.getSignup);
 
 router.post(
     '/login',
@@ -14,9 +25,10 @@ router.post(
             .isEmail()
             .withMessage('Please enter a valid email address.')
             .normalizeEmail(),
+        // Only a length check here: the login form must accept whatever password
+        // an account actually has, including an ADMIN_PASSWORD with symbols.
         body('password', 'Password has to be valid.')
             .isLength({ min: 5 })
-            .isAlphanumeric()
             .trim()
     ],
     authController.postLogin
@@ -24,6 +36,7 @@ router.post(
 
 router.post(
     '/signup',
+    signupOpen,
     [
         check('email')
             .isEmail()

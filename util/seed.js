@@ -1,10 +1,20 @@
-// Fills the database with one demo account and a few products so the shop can
-// be clicked through right after setup.
+// Seeds the demo catalogue and accounts.
 //
-//   node util/seed.js              reset the demo data (local development)
+//   node util/seed.js              reset the demo data and seed again
+//   node util/seed.js --reset      same as above, spelled out
 //   node util/seed.js --if-empty   seed only when there are no products yet
-//                                  (used on deploy: safe to run on every boot)
+//
+// Reset wipes products, every user except the environment admin, and all
+// sessions, then writes the demo catalogue and the demo customer again. On a
+// hosted demo it is the one-command way to restore a defaced shop:
+//   RESET_DEMO_ON_BOOT=true, restart the service, remove the variable.
+//
+// No secret is ever written to the database. The admin account, when
+// ADMIN_EMAIL and ADMIN_PASSWORD are set, gets a hash of a random value nobody
+// knows; signing in to it is checked against those two environment variables in
+// controllers/auth.js.
 require('dotenv').config();
+const crypto = require('crypto');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
@@ -13,6 +23,7 @@ const User = require('../models/user');
 
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/shop';
 const IF_EMPTY = process.argv.includes('--if-empty');
+const CONNECT_ATTEMPTS = Number(process.env.DB_CONNECT_ATTEMPTS) || 6;
 
 // Image paths are relative: the views render them as src="/<imageUrl>", and the
 // placeholder files live in public/images.
@@ -25,7 +36,15 @@ const products = [
   { title: '27 inch Monitor', price: 219.0, description: 'IPS panel, 1440p, 75Hz, height adjustable.', imageUrl: 'images/monitor.svg' }
 ];
 
-const CONNECT_ATTEMPTS = Number(process.env.DB_CONNECT_ATTEMPTS) || 6;
+const demoAccount = {
+  name: 'Demo Customer',
+  email: 'demo@shop.local',
+  password: 'demo1234'
+};
+
+function adminEmail() {
+  return (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+}
 
 async function connect() {
   for (let attempt = 1; attempt <= CONNECT_ATTEMPTS; attempt += 1) {
@@ -40,36 +59,78 @@ async function connect() {
   }
 }
 
-async function seed() {
+// The admin account carries no usable password: the login is checked against
+// ADMIN_EMAIL/ADMIN_PASSWORD in controllers/auth.js.
+async function ensureAdmin() {
+  const email = adminEmail();
+  if (!email || !process.env.ADMIN_PASSWORD) {
+    console.log('ADMIN_EMAIL/ADMIN_PASSWORD not set: no admin account, /admin is closed to everyone.');
+    return;
+  }
+  const existing = await User.findOne({ email });
+  if (existing) {
+    if (!existing.isAdmin) {
+      existing.isAdmin = true;
+      await existing.save();
+    }
+    console.log(`Admin account ready: ${email} (password comes from ADMIN_PASSWORD).`);
+    return;
+  }
+  const unusableHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
+  await new User({
+    name: 'Shop Admin',
+    email,
+    password: unusableHash,
+    isAdmin: true,
+    cart: { items: [] }
+  }).save();
+  console.log(`Created admin account: ${email} (password comes from ADMIN_PASSWORD).`);
+}
+
+async function resetDemoData() {
+  await Product.deleteMany({});
+
+  // Keep the environment admin (if any); drop every other account, including
+  // the ones a visitor may have created while signup was open.
+  const keepAdmin = adminEmail();
+  await User.deleteMany(keepAdmin ? { email: { $ne: keepAdmin } } : {});
+
+  // Sessions point at deleted users, so start everyone logged out.
+  await mongoose.connection.db.collection('sessions').deleteMany({});
+
+  const hashedPassword = await bcrypt.hash(demoAccount.password, 12);
+  const customer = await new User({
+    name: demoAccount.name,
+    email: demoAccount.email,
+    password: hashedPassword,
+    isAdmin: false,
+    cart: { items: [] }
+  }).save();
+
+  await Product.insertMany(products.map(product => ({ ...product, userId: customer._id })));
+
+  console.log(`Seeded ${products.length} products. Demo login: ${demoAccount.email} / ${demoAccount.password} (customer, no admin access).`);
+}
+
+async function main() {
   await connect();
 
   if (IF_EMPTY) {
     const existing = await Product.countDocuments();
     if (existing > 0) {
-      console.log(`Database already has ${existing} products, skipping seed.`);
+      console.log(`Database already has ${existing} products, keeping them.`);
+      await ensureAdmin();
       await mongoose.disconnect();
       return;
     }
   }
 
-  await Product.deleteMany({});
-  await User.deleteMany({ email: 'demo@shop.local' });
-
-  const hashedPassword = await bcrypt.hash('demo1234', 12);
-  const user = await new User({
-    name: 'Demo Admin',
-    email: 'demo@shop.local',
-    password: hashedPassword,
-    cart: { items: [] }
-  }).save();
-
-  await Product.insertMany(products.map(product => ({ ...product, userId: user._id })));
-
-  console.log(`Seeded ${products.length} products for demo@shop.local (password: demo1234).`);
+  await resetDemoData();
+  await ensureAdmin();
   await mongoose.disconnect();
 }
 
-seed().catch(error => {
+main().catch(error => {
   console.error('Seeding failed:', error.message);
   process.exit(1);
 });

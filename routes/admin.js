@@ -3,14 +3,14 @@ const { body } = require('express-validator');
 const express = require('express');
 
 const adminController = require('../controllers/admin');
-const isAuth = require('../middleware/is-auth');
+const isAdmin = require('../middleware/is-admin');
 
 const router = express.Router();
 
 // /admin/add-product => GET
-router.get('/add-product', isAuth, adminController.getAddProduct);
+router.get('/add-product', isAdmin, adminController.getAddProduct);
 
-router.get('/products', isAuth, adminController.getProducts);
+router.get('/products', isAdmin, adminController.getProducts);
 
 // /admin/add-product => POST
 router.post(
@@ -25,11 +25,11 @@ router.post(
             .isLength({ min: 5, max: 400 })
             .trim()
     ],
-    isAuth,
+    isAdmin,
     adminController.postAddProduct
 );
 
-router.get('/edit-product/:productId', isAuth, adminController.getEditProduct);
+router.get('/edit-product/:productId', isAdmin, adminController.getEditProduct);
 
 router.post(
     '/edit-product',
@@ -43,14 +43,14 @@ router.post(
             .isLength({ min: 5, max: 400 })
             .trim()
     ],
-    isAuth,
+    isAdmin,
     adminController.postEditProduct
 );
 // /admin/add-product => POST
-router.post('/add-product', isAuth, adminController.postAddProduct);
+router.post('/add-product', isAdmin, adminController.postAddProduct);
 
-router.post('/edit-product', isAuth, adminController.postEditProduct);
+router.post('/edit-product', isAdmin, adminController.postEditProduct);
 
-router.post('/delete-product', isAuth, adminController.postDeleteProduct);
+router.post('/delete-product', isAdmin, adminController.postDeleteProduct);
 
 module.exports = router;
