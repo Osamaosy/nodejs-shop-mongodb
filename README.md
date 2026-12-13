@@ -1,34 +1,121 @@
-# 🛒 Node.js E-Commerce Shop (MongoDB Version)
+# Node.js E-Commerce Shop (MongoDB)
 
-This project is a migration of my [SQL-based shop](https://github.com/Osamaosy/nodejs-shop-sequelize) to MongoDB.
+An Express shop with session login, CSRF protection, an admin product dashboard, a cart, orders, uploaded product images, PDF invoices and password reset by email. The project started on MySQL with Sequelize and was migrated to MongoDB with Mongoose, which is the version in this repo.
 
-## 🔄 Why MongoDB?
+## Stack
 
-- NoSQL flexibility
-- Better for nested data (orders with products)
-- Scalability
+- Node.js and Express 5
+- MongoDB with Mongoose
+- EJS views, server-side rendering
+- express-session with a MongoDB session store, bcryptjs, csurf, express-validator
+- multer for image uploads, nodemailer for email, PDFKit for invoices
+- Mocha, Chai and Sinon for tests
 
-## 🆚 Key Differences from SQL Version:
+## Run it with Docker
 
-| Feature | SQL (Sequelize) | MongoDB (Mongoose) |
-|---------|-----------------|-------------------|
-| Database | MySQL | MongoDB |
-| ORM/ODM | Sequelize | Mongoose |
-| Relationships | Foreign Keys | References / Embedded |
-| Schema | Rigid | Flexible |
+```bash
+git clone https://github.com/Osamaosy/nodejs-shop-mongodb.git
+cd nodejs-shop-mongodb
+docker compose up --build
+```
 
-## 🚀 Features:
+In a second terminal, load the demo data:
 
-- User authentication
-- Product CRUD
-- Shopping cart
-- Order management
-- Admin panel
+```bash
+docker compose exec app node util/seed.js
+```
 
-## 🛠️ Tech Stack:
+Then open <http://localhost:3000> and log in with `demo@shop.local` / `demo1234`.
 
-- Node.js
-- Express
-- MongoDB
-- Mongoose
-- EJS Templates
+## Run it locally
+
+Requirements: Node.js 18 or newer, and MongoDB 6 or newer running locally (or a MongoDB Atlas connection string).
+
+1. Clone the repo and install dependencies:
+
+   ```bash
+   git clone https://github.com/Osamaosy/nodejs-shop-mongodb.git
+   cd nodejs-shop-mongodb
+   npm install
+   ```
+
+2. Create your environment file and fill it in:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   `MONGODB_URI` and `SESSION_SECRET` are the only two you need to start. The mail settings are used by signup and password reset emails; for local development create a free inbox at [Mailtrap](https://mailtrap.io) and copy its SMTP credentials.
+
+3. Create the upload folder (multer writes product images there):
+
+   ```bash
+   mkdir -p images
+   ```
+
+4. Load demo products and a demo account:
+
+   ```bash
+   npm run seed
+   ```
+
+5. Start the app:
+
+   ```bash
+   npm run dev     # nodemon, restarts on change
+   npm start       # plain node
+   ```
+
+Open <http://localhost:3000>. Demo login: `demo@shop.local` / `demo1234`. That account can open the admin area at `/admin/products`.
+
+## Tests
+
+```bash
+npm test
+```
+
+The suite covers the auth flow: login with an unknown email, a wrong password and a correct password, signup with hashed password and welcome email, signup with mismatched passwords, logout, password reset for a known and an unknown address, and setting a new password. MongoDB and the mail transport are stubbed with Sinon, so the tests need neither a database nor an SMTP server.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Start the server with `node` |
+| `npm run dev` | Start with `nodemon` and reload on change |
+| `npm run seed` | Wipe products and insert six demo products plus a demo user |
+| `npm test` | Run the Mocha test suite |
+
+## Environment variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `MONGODB_URI` | yes | MongoDB connection string, for example `mongodb://localhost:27017/shop` |
+| `SESSION_SECRET` | yes | Secret used to sign the session cookie |
+| `MAIL_HOST` | for email | SMTP host, for example `sandbox.smtp.mailtrap.io` |
+| `MAIL_PORT` | for email | SMTP port, usually `587` |
+| `MAIL_USER` | for email | SMTP username |
+| `MAIL_PASS` | for email | SMTP password |
+
+## Project structure
+
+```
+app.js                 express app, session, csrf, routes, database connection
+controllers/           auth, shop, admin and error handlers
+models/                Mongoose schemas for users, products and orders
+routes/                route definitions for auth, shop and admin
+middleware/            is-auth guard
+util/mailer.js         nodemailer transport built from environment variables
+util/seed.js           demo data for local development
+views/                 EJS templates
+public/                CSS and browser scripts
+test/                  Mocha, Chai and Sinon tests for the auth flow
+```
+
+## Notes
+
+- Uploaded product images are stored on disk under `images/`, so that folder must exist and be writable.
+- Invoices are generated with PDFKit and streamed to the client.
+
+## Author
+
+Osama Ibrahim, backend developer (Node.js, TypeScript). [LinkedIn](https://www.linkedin.com/in/osama-rezk)
