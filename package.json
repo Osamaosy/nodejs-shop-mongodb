@@ -1,7 +1,7 @@
 {
-  "name": "learn_node",
+  "name": "nodejs-shop-mongodb",
   "version": "1.0.0",
-  "description": "complete node.js guide",
+  "description": "E-commerce shop on Node.js, Express and MongoDB (Mongoose): sessions, admin dashboard, cart, orders, PDF invoices, email password reset",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
@@ -9,7 +9,7 @@
     "seed": "node util/seed.js",
     "test": "mocha --timeout 10000"
   },
-  "author": "",
+  "author": "Osama Ibrahim",
   "license": "ISC",
   "devDependencies": {
     "chai": "^4.5.0",
