@@ -3,7 +3,11 @@
 # Deploy: Render Dashboard -> New -> Blueprint -> pick this repo. Render reads
 # this file and asks for MONGODB_URI (the MongoDB Atlas connection string).
 # Everything else is set here: free plan, Frankfurt region, /health check,
-# and a generated session secret.
+# a generated session secret, and signup closed.
+#
+# Admin access is optional and never lives in this repo: add ADMIN_EMAIL and
+# ADMIN_PASSWORD in the Render dashboard (Environment tab) if you want to log in
+# to /admin on the live demo. Leave them out and nobody can reach /admin.
 services:
   - type: web
     name: osama-shop-demo
@@ -22,3 +26,5 @@ services:
         value: production
       - key: SEED_ON_START
         value: "true"
+      - key: ALLOW_SIGNUP
+        value: "false" # the demo database only holds seeded data
