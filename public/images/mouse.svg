@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="Wireless Mouse">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1f5f9"/>
+      <stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="700" cy="90" r="150" fill="#be123c" opacity="0.08"/>
+  <circle cx="90" cy="520" r="120" fill="#be123c" opacity="0.08"/>
+  <rect x="300" y="180" width="200" height="260" rx="100" fill="#be123c"/><rect x="392" y="215" width="16" height="60" rx="8" fill="#f8fafc" opacity="0.9"/>
+</svg>
